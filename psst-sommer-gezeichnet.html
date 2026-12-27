@@ -113,7 +113,7 @@ input::placeholder{color:#b9aecf}
  <div class="seg" id="segMode"><button type="button" data-v="streng">laufen alle weg</button><button type="button" data-v="sanft">gehen nach und nach</button></div>
  <label for="inTol">Erlaubt über der Ruhe <span class="val" id="vTol"></span></label>
  <input type="range" id="inTol" min="3" max="25" step="1">
- <div class="note">Kleiner = strenger. Darüber ist es „etwas laut“ (gelb): Die Band hört auf zu spielen und macht „Psst“. Noch 5 mehr ist „zu laut“ (rot).</div>
+ <div class="note">Kleiner = strenger. Darüber ist es „etwas laut“ (gelb): Die Band hört auf zu spielen und macht „Psst“. Noch 5 mehr ist „zu laut“ (rot): Dann klopft die Katze an die Scheibe.</div>
  <div class="lab">Bewegung</div>
  <div class="seg" id="segLive"><button type="button" data-v="1">lebhaft</button><button type="button" data-v="0">ruhig</button></div>
  <label for="micSel2">Mikrofon</label>
@@ -199,7 +199,9 @@ function shoe(f,k,col,o={}){at(f.x,f.y,f.r,()=>{const s=k*(o.w||1);
  const q=blob([[-12*s,-18],[8*s,-20],[24*s,-10],[25*s,-1],[-12*s,-1]]);form(q,col,-3*s,-4);
  if(!o.boot&&!o.hoof){fill(rr(s>0?-14*s:-26,-6,40*abs(s),7,3.5),'#fff4e0');seg2(1*s,-16,10*s,-12,'#fff4e0',2.6);}
  if(o.hoof)seg2(20*s,-8,21*s,-1,'#17132b',2.5)})}
-function eye(x,y,r,p,o={}){ // Augapfel, Pupille mit Blickrichtung, Lid, Blinzeln
+function eye(x,y,r,p,o={}){
+ if(p.gross>.3){const k=x<0?-1:1;seg2(x-k*r,y-r*1.18,x+k*r*1.05,y-r*1.7,'#7a3312',4.6)} // Braue nur in der Nahaufnahme
+ // Augapfel, Pupille mit Blickrichtung, Lid, Blinzeln
  const a=Math.max(p.alarm,p.hush*.6),R=r*(1+.22*p.alarm),op=(1-(o.lid??.38)*(1-a))*(1-p.blink);
  if(op<.13){const q=new Path2D();q.arc(x,y-R*.1,R*.85,.25,PI-.25);line(q,o.line||'#1c1730',Math.max(2.4,r*.28));return}
  const w=oval(x,y,R,R*1.06);fill(w,'#fffaf0');
@@ -212,6 +214,7 @@ function eye(x,y,r,p,o={}){ // Augapfel, Pupille mit Blickrichtung, Lid, Blinzel
  if(a<.8)seg2(x-hw,ly,x+hw,ly,o.line||'#1c1730',Math.max(2,r*.24))}
 function brow(x,y,w,p,k,col){const up=p.alarm*7+p.hush*3;seg2(x-w,y-up+k*(p.alarm*4),x+w,y-up-k*(p.alarm*4),col,4)}
 function mouth(x,y,w,p,col='#1c1730',o={}){const a=p.alarm;
+ if(p.faust>.4){const q=new Path2D();q.moveTo(x-w*.5,y+w*.22);q.quadraticCurveTo(x,y-w*.26,x+w*.5,y+w*.22);line(q,col,o.lw||3.4);return} // genervt beim Klopfen
  if(a>.35){fill(oval(x,y+w*.2,w*.42*a,w*.55*a),col);fill(oval(x,y+w*.45,w*.25*a,w*.2*a),'#f2727a');return}
  if(p.hush>.5){fill(oval(x,y,w*.2,w*.17),col);return}
  const q=new Path2D();q.moveTo(x-w*.5,y-w*.05);q.quadraticCurveTo(x+(o.skew||0)*w*.2,y+w*.42,x+w*.5,y-w*.12);line(q,col,o.lw||3.2)}
@@ -364,6 +367,16 @@ function ziege(p){
   arm(-42,-90,H.x,H.y,46,44,-1,26,16,'#0f8f8a',F);form(oval(H.x,H.y,11,12),D,-3,-3);if(p.hush>.3)seg2(H.x,H.y,H.x,H.y-15*p.hush,D,8)
  })}
 
+/* Große Pfote für die Nahaufnahme: Faust oder Zeigefinger (f 0–1) */
+function pfote(H,s,f,col,hell){at(H.x,H.y,0,()=>{
+ if(f>.05){seg2(-7,-4,-7,-4-28*f,col,12);seg2(-8,-6,-8,-4-27*f,hell,7.5)}
+ form(blob([[-16,-7],[-6,-14],[12,-13],[18,0],[12,13],[-8,14],[-17,5]]),col,-2,-3);
+ for(let i=f>.05?1:0;i<4;i++)form(oval(-10+i*7.6,-6+i*.8,4.6,7.4,-.08),hell,-1,-2);form(oval(-6,6,9,4.8,.3),hell,-1,-2)},s)}
+
+/* Nahaufnahme beim Klopfen: Faust bei (X,Y), wenn sie die Scheibe trifft; nahPfote zeichnet die große Pfote statt der kleinen */
+function nah(p,H,X,Y){if(!p.gross)return;const f=p.faust,k=p.klopf;H.x=mix(H.x,mix(X-12,X,k),f)+6*p.hush;H.y=mix(H.y+16*p.hush,mix(Y-8,Y,k),f)}
+function nahPfote(p,H,s,col,hell){if(!(p.gross>.3))return false;pfote(H,s*(1+(p.klopf||0)*.55),p.hush,col,hell);return true}
+
 /* ---------- Katze, Keyboard ---------- */
 function katze(p){
  const y=swell(p,5),O='#f08a35',S='#c65b22',H1='#8b6fd6',sw=swing(p.b)*.05*p.play+p.dir*p.walk*.05;
@@ -380,18 +393,19 @@ function katze(p){
    const q=new Path2D();q.ellipse(0,-34,52,46,0,PI*1.06,PI*1.94);line(q,'#2c2740',8);for(const k of[-1,1])form(rr(k*51-9,-46,18,32,8),'#ff6a4d',-3,-3);
    eye(-19+T,-34,13,p,{skin:'#ffa253',iris:'#8fd35c',lid:.46});eye(20+T,-34,13,p,{skin:'#ffa253',iris:'#8fd35c',lid:.46});
    for(const k of[-1,1])for(let i=0;i<2;i++)seg2(T+k*18,-11+i*5,T+k*50,-16+i*12,'#fff4e0',1.7);
-   fill(blob([[-6+T*1.3,-20],[6+T*1.3,-20],[T*1.3,-12]]),'#e5566a');mouth(-4+T*1.3,-6,11,p,'#1c1730',{lw:2.6});if(p.alarm<.35&&p.hush<=.5)mouth(6+T*1.3,-6,11,p,'#1c1730',{lw:2.6})})});
- // Ständer und Keyboard
+   fill(blob([[-6+T*1.3,-20],[6+T*1.3,-20],[T*1.3,-12]]),'#e5566a');mouth(-4+T*1.3,-6,11,p,'#1c1730',{lw:2.6});if(p.alarm<.35&&p.hush<=.5&&!(p.faust>.4))mouth(6+T*1.3,-6,11,p,'#1c1730',{lw:2.6})})});
  const ky=-104-p.walk*abs(sin(TAU*p.ph))*5;
+ if(!(p.gross>.3)){ // Ständer und Keyboard
  seg2(-62,ky+6,58,-3,'#4a4563',8);seg2(62,ky+6,-58,-3,'#4a4563',8);for(const k of[-1,1])fill(oval(k*60,-3,7,5),'#2c2740');
  form(poly([[-112,ky-16],[112,ky-16],[124,ky+4],[-124,ky+4]]),'#2c2740',0,-3);
  for(let i=0;i<21;i++){const a=i/21,b2=(i+.86)/21,on=p.play&&(Math.floor(p.b*2)*5+3)%21===i;fill(poly([[mix(-100,100,a),ky-12],[mix(-100,100,b2),ky-12],[mix(-108,108,b2),ky+1],[mix(-108,108,a),ky+1]]),on?'#ffc531':'#fff8ea')}
  for(let i=0;i<20;i++)if(![2,6].includes(i%7)){const a=(i+.68)/21;fill(poly([[mix(-100,100,a),ky-12],[mix(-100,100,a+.03),ky-12],[mix(-104,104,a+.03),ky-5],[mix(-104,104,a),ky-5]]),'#1c1730')}
  form(rr(-125,ky+4,250,17,5),'#e8384f',0,-4);for(let i=0;i<5;i++)fill(oval(-104+i*13,ky+12,3.4),i===Math.floor(p.b%5+5)%5&&p.play>.3?'#ffe597':'#8f1c33');
+ }
  // Pfoten
  for(const k of[-1,1]){const hit=Math.pow(Math.max(0,k<0?cos(TAU*p.b):cos(TAU*p.b*2+PI)),2),mv=sin(PI*p.b/2+k)*18*p.play;
-  let h={x:k*50+mv,y:ky-11-(1-hit)*15*p.play};if(k<0)h=hand(p,h.x,h.y,0,-201);h=panic(p,h,k*2,k*78,-232);
-  arm(k*42,-172+y,h.x,h.y,46,44,k,27,19,H1,O);form(oval(h.x,h.y,14,11),'#fff1dc',-3,-3);if(k<0&&p.hush>.3)seg2(h.x,h.y,h.x,h.y-15*p.hush,'#fff1dc',10)}
+  let h={x:k*50+mv,y:ky-11-(1-hit)*15*p.play};if(k<0)h=hand(p,h.x,h.y,0,-201);h=panic(p,h,k*2,k*78,-232);if(k<0)nah(p,h,-100,-214);else if(p.gross){h.x=mix(h.x,64,p.gross);h.y=mix(h.y,-216,p.gross)}
+  arm(k*42,-172+y,h.x,h.y,46,44,k,27,19,H1,O);if(k<0&&nahPfote(p,h,1,'#e0c4b4','#fff6ea'))continue;form(oval(h.x,h.y,14,11),'#fff1dc',-3,-3);if(k<0&&p.hush>.3)seg2(h.x,h.y,h.x,h.y-15*p.hush,'#fff1dc',10)}
 }
 
 /* ---------- Gans, Saxofon (Profil) ---------- */
@@ -584,7 +598,8 @@ function schritt(dt,quiet,paused){
  const lv=W.lively;W.time+=dt;W.beat+=dt*(lv?1.32:.9);
  const d=W.skyTo-W.sky;W.sky+=Math.sign(d)*Math.min(abs(d),dt*(d<0?.36:.12));
  W.fin=clamp(W.fin+(W.finOn?dt/7:-dt/2.2));W.lit=to(W.lit,Z.filter(z=>z.on).length,dt,3);
- F.forEach((f,i)=>{const z=Z[i],old=z.pos;
+ klopfSchritt(dt);
+ F.forEach((f,i)=>{const z=Z[i],old=z.pos;if(K&&i===KLOPF.wer)return;
   const D=f.art==='klappe'?280:f.art==='flug'?900:abs((f.von<0?V.x0-190:V.x0+V.w+190)-f.x);z.D=D;
   if(z.wait>0)z.wait-=dt;else if(z.on)z.pos=Math.min(1,z.pos+dt*(f.art==='klappe'?1/2.1:Math.max(230,D/4.6)/D)*Math.min(1,(1-z.pos)*D/130+.18));
   else z.pos=Math.max(0,z.pos-dt*(f.art==='klappe'?1/(z.fast?.5:1.2):(z.fast?820:330)/D)*Math.min(1,(1-z.pos)*9+.3));
@@ -603,9 +618,33 @@ function schritt(dt,quiet,paused){
  notes=notes.filter(n=>(n.t+=dt)<3.4);
  if(rain>0){rain-=dt;if(Math.random()<dt*16)funken(1)}sparks=sparks.filter(s=>{s.y+=s.v*dt;s.x+=sin(W.time*1.6+s.p)*26*dt;return s.y<V.y0+V.h+20});
 }
+/* ===== Zu laut: ein Tier kommt nach vorne, klopft an die Scheibe und macht dann „Psst“ =====
+ KLOPF.wer = Figur (deren draw muss p.gross, p.faust, p.klopf kennen), hand = Ort der Faust in Figurmaßen */
+const KLOPF={wer:F.findIndex(f=>f.draw===katze),gross:2.85,hand:[-100,-214],tok:[1.3,1.72,2.14],psst:2.75,bis:4.9,max:8,ab:1,pause:9};
+let K=null,kPause=0;
+const heimX=()=>{const f=F[KLOPF.wer];return mix(f.von<0?V.x0-190:V.x0+V.w+190,f.x,Z[KLOPF.wer].pos)};
+const schlag=t=>Math.max(0,...KLOPF.tok.map(q=>t<q?1-(q-t)/.13:1-(t-q)/.2)); // 1 = Faust trifft die Scheibe
+function klopfen(){if(K||kPause>0)return false;const z=Z[KLOPF.wer];K={t:0,n:0,zu:0};z.wait=z.schreck=z.alarm=z.play=z.hush=0;return true}
+function klopfSchritt(dt){kPause=Math.max(0,kPause-dt);if(!K)return;K.t+=dt;
+ while(K.n<KLOPF.tok.length&&K.t>=KLOPF.tok[K.n]){K.n++;if(K.n===1)say('Tok, tok, tok! Geht das auch leiser?')}
+ if(!K.s&&K.t>KLOPF.psst){K.s=1;say('Psst …')}
+ if(!K.zu&&K.t>KLOPF.bis&&(W.st!=='loud'||K.t>KLOPF.max))K.zu=K.t;
+ if(K.zu&&K.t>K.zu+KLOPF.ab){K=null;kPause=KLOPF.pause}}
+function klopfer(){if(!K)return;const f=F[KLOPF.wer],t=K.t,zu=K.zu?ease(clamp((t-K.zu)/KLOPF.ab)):0,e=ease(clamp(t/1.05))*(1-zu),geh=e>0&&e<.98?1:0;
+ const s=f.s*Math.pow(KLOPF.gross/f.s,e),x=mix(heimX(),800,e),y=mix(f.y,V.y0+V.h+190,e)-abs(sin(t*11))*9*geh,k=schlag(t);
+ c.fillStyle=`rgba(24,14,48,${.34*e})`;c.fillRect(V.x0,V.y0,V.w,V.h);kind='fig';
+ const hush=clamp((t-KLOPF.psst)/.35)*(1-zu),faust=ease(clamp((t-.75)/.4))*(1-ease(clamp((t-KLOPF.psst+.25)/.35)));
+ at(x,y,sin(t*5.5)*.035*geh,()=>f.draw({t:W.time,b:0,play:0,hush,alarm:0,blink:t>3.7&&t<3.86?1:0,lx:0,ly:.1,walk:geh,ph:t*1.7,dir:1,ola:0,rutsch:0,luft:0,fly:0,flap:0,gross:e,faust,klopf:k}),s);
+ // Ringe und „tok“ auf der Scheibe
+ const hx=x+KLOPF.hand[0]*s,hy=y+KLOPF.hand[1]*s;
+ KLOPF.tok.forEach((q,i)=>{const u=(t-q)/.75;if(u<0||u>1)return;c.strokeStyle='#ffffff';c.lineCap='round';
+  for(const m of[0,.22]){const v=clamp((u-m)/(1-m));if(v<=0)continue;c.globalAlpha=(1-v)*.75;c.lineWidth=9*(1-v)+1;c.beginPath();c.arc(hx,hy,70+190*(1-Math.pow(1-v,2)),0,TAU);c.stroke()}
+  c.globalAlpha=1-u*u;at(hx+[-175,-215,-150][i],hy+[-95,15,-190][i]-u*14,[-.16,-.05,.1][i],()=>{c.textAlign='center';c.lineJoin='round';c.font='78px Titel,sans-serif';c.lineWidth=20;c.strokeStyle='#2a1c44';c.strokeText('tok!',0,0);c.fillStyle='#ffc531';c.fillText('tok!',0,0)},mix(.6,1,ease(clamp(u*6))));c.globalAlpha=1})}
+/* Bild wackelt beim Klopfen ganz leicht (nicht bei „ruhig“) */
+function wackeln(){let w=0;if(K&&W.lively)for(const q of KLOPF.tok){const u=K.t-q;if(u>0&&u<.22)w=(1-u/.22)*cos(u*60)}const v=w?`translate(${(w*4).toFixed(1)}px,${(w*-3).toFixed(1)}px) scale(1.012)`:'';if(v!==wackeln.v)bild.style.transform=wackeln.v=v}
 function haltung(i){const z=Z[i],f=F[i];return{t:W.time,b:W.beat,play:z.play,hush:z.hush,alarm:z.alarm,blink:z.blink,lx:f.flip?-z.lx:z.lx,ly:z.ly,walk:z.walk,ph:z.ph,dir:(f.flip?-1:1)*(z.dir||1)}}
 function figur(i){
- const f=F[i],z=Z[i];if(z.pos<=0&&!z.on)return;const p=haltung(i);kind='fig';
+ const f=F[i],z=Z[i];if(z.pos<=0&&!z.on||K&&i===KLOPF.wer)return;const p=haltung(i);kind='fig';
  if(f.art==='flug'){ // Bogen heranfliegen, dann kopfüber an die Lichterkette
   const u=z.pos,e=ease(clamp((u-.8)/.2)),wx=wireY(f.x)+3;const x=mix(V.x0-160,f.x,ease(clamp(u/.86))),y=mix(mix(90,wx+92,clamp(u/.86))+sin(u*13)*46*(1-u),wx,e);
   p.open=mix(1,(.1+.5*z.play*Math.pow(Math.max(0,sin(PI*W.beat/4)),3)+z.hush*.0),e);p.open=Math.max(p.open,z.alarm*.8);p.flap=e<1||z.alarm>.3?sin(W.time*15):sin(W.time*2)*.12;p.fly=1-e;p.sing=Math.max(0,sin(PI*W.beat/2))*(.6+.4*sin(TAU*W.beat));p.ly=e>.5?-p.ly:p.ly;p.lx=e>.5?-p.lx:p.lx;
@@ -633,6 +672,7 @@ function malen(ctx){
  kind='fig';for(const n of notes){const a=Math.min(1,n.t*3,(3.4-n.t)*1.2);c.globalAlpha=clamp(a)*.95;at(n.x+sin(n.t*2+n.p)*16,n.y-n.t*36,sin(n.t*2.4+n.p)*.25,()=>{form(oval(-5,8,8,6,-.4),n.c,-2,-2);seg2(2,6,2,-18,n.c,3.4);if(n.k===1){form(oval(14,4,8,6,-.4),n.c,-2,-2);seg2(21,2,21,-22,n.c,3.4);seg2(2,-18,21,-22,n.c,6)}else if(n.k===2){const q=new Path2D();q.moveTo(2,-18);q.quadraticCurveTo(14,-12,12,0);line(q,n.c,4)}})}c.globalAlpha=1;
  vorn(t,time);
  for(const s of sparks){c.fillStyle=s.c;c.globalAlpha=.9;at(s.x,s.y,sin(time*2+s.p),()=>c.fillRect(-s.s,-s.s*.6,s.s*2,s.s*1.2),1,cos(time*3+s.p))}c.globalAlpha=1;
+ klopfer();wackeln();
 }
 function landBild(i){if(!landC[i]){const k=document.createElement('canvas');k.width=landC.pw;k.height=landC.ph;const m=c,mk=kind;c=k.getContext('2d');c.setTransform(V.k,0,0,V.k,-V.x0*V.k,-V.y0*V.k);land(i);landC[i]=k;c=m;kind=mk;setLight(W.sky)}return landC[i]}
 function groesse(w,h,dpr){ // Bühne immer ganz sichtbar; der Rest des Bildschirms zeigt mehr Himmel, Wiese und Seiten
@@ -736,7 +776,7 @@ function uhr(s){if(s===ctOld)return;ctOld=s;$('ct').innerHTML=[...s].map(z=>`<sp
 /* ---------- Ablauf ---------- */
 let level=0,energy=0,shown=0,runT=0,loudFor=0,paused=false,playing=false,last=0,full=false,recShown=false,finT=0;
 function alleWeg(fast){while(shown>0){shown--;geht(shown,fast);$('d'+shown).classList.remove('on')}full=false;rain=0;W.finOn=false;$('clock').classList.remove('show');$('newrec').hidden=true;recShown=false}
-function startRound(){alleWeg(true);energy=0;runT=0;loudFor=0;say('Psst … wer traut sich auf die Bühne?')}
+function startRound(){K=null;kPause=0;alleWeg(true);energy=0;runT=0;loudFor=0;say('Psst … wer traut sich auf die Bühne?')}
 function endRound(){
  if(playing&&!probe&&runT>=20){(HIST[gkey()]=HIST[gkey()]||[]).push({d:Date.now(),t:Math.round(runT),m:S.mode});HIST[gkey()]=HIST[gkey()].slice(-30);save();sync()}
  runT=0}
@@ -754,6 +794,7 @@ function spielen(dt){
   loudFor=st==='loud'?loudFor+dt:0;if(st!=='loud')runT+=dt;
   if(st==='quiet')energy+=dt/(probe?5:S.min*60/N);
   if(st==='loud'){
+   if(loudFor>.6)klopfen();
    if(S.mode==='streng'){if(loudFor>.6&&(shown>0||energy>.05)){const w=shown>0;endRound();energy=0;alleWeg(true);say(w?'Zu laut – alle sind weggelaufen! Psst … neuer Versuch.':'Psst … etwas leiser, dann kommt jemand.')}}
    else energy-=dt/(probe?3:12)*(1+(level-T-5)/10)}
   energy=Math.max(0,Math.min(N+.3,energy));
